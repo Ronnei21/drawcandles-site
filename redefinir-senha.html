@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive">
+<title>Redefinir senha | Draw Candles Live</title>
+<style>
+:root{color-scheme:dark;--gold:#c9a66a;--muted:#aaaab2;--line:#51442e}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 0%,#292219 0%,#101115 48%,#090a0d 100%);font-family:Arial,Helvetica,sans-serif;color:#f2ede2;padding:25px 16px}
+main{width:min(100%,520px);background:#121419;border:1px solid var(--line);border-top:5px solid #b58b4c;padding:38px clamp(22px,6vw,46px) 32px;text-align:center;box-shadow:0 20px 70px #0009}
+.logo{width:84px;height:84px;object-fit:contain}.brand{font-size:20px;letter-spacing:2.8px;font-weight:700;margin:16px 0 5px}.edition{font-size:10px;letter-spacing:4px;color:var(--gold);margin:0 0 36px}h1{font-size:27px;font-weight:400;margin:0 0 15px}p{line-height:1.7;color:#bfc0c5;font-size:14px}form{text-align:left;margin-top:27px}label{display:block;font-size:13px;color:#d7d3c9;margin:18px 0 8px}input{width:100%;padding:15px 14px;background:#0a0b0e;border:1px solid #5b5244;border-radius:4px;color:#fff;font-size:16px;outline:none}input:focus{border-color:var(--gold);box-shadow:0 0 0 2px #c9a66a33}button{width:100%;border:0;border-radius:4px;background:var(--gold);color:#15120d;font-weight:700;letter-spacing:1px;padding:17px 14px;cursor:pointer;margin-top:24px}button:disabled{opacity:.55;cursor:not-allowed}.status{margin-top:22px;font-size:14px;line-height:1.6;min-height:24px}.error{color:#ffb6a9}.success{color:#c9e3c1}.muted{color:var(--muted)}.footer{margin-top:32px;padding-top:22px;border-top:1px solid #38332c;font-size:10px;letter-spacing:2px;color:var(--gold)}.hidden{display:none}a{color:var(--gold)}
+</style>
+</head>
+<body><main>
+<img class="logo" src="https://drawcandles.com/DrawCandlesLive_logo_256.png" alt="Logotipo Draw Candles Live" width="84" height="84">
+<div class="brand">DRAW CANDLES LIVE</div><div class="edition">BLACK LUXURY</div>
+<h1>Redefina sua senha</h1><p>Escolha uma nova senha para acessar sua conta com segurança.</p>
+<div id="status" class="status muted" role="status" aria-live="polite">Verificando seu link de recuperação…</div>
+<form id="resetForm" class="hidden">
+<label for="password">Nova senha</label><input id="password" type="password" autocomplete="new-password" minlength="8" required>
+<label for="confirm">Confirme a nova senha</label><input id="confirm" type="password" autocomplete="new-password" minlength="8" required>
+<button id="submit" type="submit">SALVAR NOVA SENHA</button>
+</form>
+<div class="footer">PRECISÃO EM CADA MOVIMENTO</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+'use strict';
+// Chave pública (publishable) do projeto LIVE.
+// Nunca usar a service_role ou qualquer chave secreta neste arquivo.
+const SUPABASE_URL='https://cfidshkncegenxjgdjap.supabase.co';
+const SUPABASE_PUBLIC_KEY='sb_publishable_EaIEQFYBQ9jQ0R5i_WBNFQ_Flrn1Fgu';
+const statusEl=document.getElementById('status');
+const form=document.getElementById('resetForm');
+const submit=document.getElementById('submit');
+const show=(message,type='muted')=>{statusEl.textContent=message;statusEl.className='status '+type;};
+(async()=>{
+ if(SUPABASE_PUBLIC_KEY.startsWith('COLE_AQUI_')){show('Página em preparação. A conexão segura ainda precisa ser configurada.');return;}
+ if(!window.supabase){show('Não foi possível carregar a conexão de segurança. Atualize a página e tente novamente.','error');return;}
+ const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLIC_KEY,{auth:{detectSessionInUrl:true,autoRefreshToken:false,persistSession:false}});
+ let authorized=false;
+ const allow=()=>{authorized=true;form.classList.remove('hidden');show('Link verificado. Digite sua nova senha.','success');};
+ client.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY')allow();});
+ try{
+   const params=new URLSearchParams(location.search);
+   const tokenHash=params.get('token_hash');
+   if(tokenHash && params.get('type')==='recovery'){
+     const {error}=await client.auth.verifyOtp({token_hash:tokenHash,type:'recovery'});
+     if(error)throw error;
+     history.replaceState(null,'',location.pathname);
+     allow();
+   }else{
+     const {data,error}=await client.auth.getSession();
+     if(error)throw error;
+     if(data.session && (location.hash.includes('type=recovery')||authorized))allow();
+     else if(!authorized)show('Este link é inválido, expirou ou já foi utilizado. Solicite um novo e-mail de recuperação.','error');
+   }
+ }catch(e){show('Não foi possível validar o link. Solicite um novo e-mail de recuperação.','error');}
+ form.addEventListener('submit',async e=>{
+   e.preventDefault();if(!authorized)return;
+   const password=document.getElementById('password').value;
+   const confirm=document.getElementById('confirm').value;
+   if(password.length<8){show('Use uma senha com pelo menos 8 caracteres.','error');return;}
+   if(password!==confirm){show('As duas senhas não coincidem.','error');return;}
+   submit.disabled=true;show('Salvando sua nova senha…');
+   try{
+     const {error}=await client.auth.updateUser({password});
+     if(error)throw error;
+     form.classList.add('hidden');show('Senha atualizada com sucesso! Você já pode entrar no Draw Candles Live com a nova senha.','success');
+     await client.auth.signOut();
+   }catch(e){show('Não foi possível atualizar a senha. Verifique o link ou solicite um novo e-mail de recuperação.','error');submit.disabled=false;}
+ });
+})();
+</script>
+</body></html>
